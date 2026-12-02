@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#7a4a26">
+<title>Calicatas en terreno</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="leaflet.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#16110d);--card:light-dark(#f6f1ea,#231a13);--line:light-dark(#e2d8cb,#3a2d22);--ink:light-dark(#2b1d14,#f1e8dd);--mute:light-dark(#6d5a4b,#b8a593);--soil:light-dark(#7a4a26,#c98a55);--green:light-dark(#2f7d4f,#5cc489);--ochre:#d98b1b;--red:light-dark(#b3261e,#ff8a80)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.app{max-width:560px;margin:0 auto;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.top{position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + env(safe-area-inset-top,0px)) 16px 10px;display:flex;align-items:center;gap:10px}
+.top h1{font-size:20px;line-height:1.15;margin:0;font-weight:800;flex:1}
+.top small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.back{border:0;background:var(--card);color:var(--ink);width:44px;height:44px;border-radius:12px;font-size:22px;cursor:pointer}
+.pad{padding:16px}
+#map{height:min(58vh,480px);border-radius:16px;overflow:hidden;background:#cfd8c8}
+.stats{display:flex;gap:18px;margin:14px 0 6px;flex-wrap:wrap}
+.stats b{font-size:28px;font-weight:800;display:block;line-height:1}
+.stats span{font-size:13px;color:var(--mute)}
+.legend{display:flex;gap:14px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.dot{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(54px,1fr));gap:6px;margin-top:14px}
+.chip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;height:44px;font:600 15px system-ui,sans-serif;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px}
+.chip.s1{background:color-mix(in srgb,var(--ochre) 22%,var(--bg));border-color:var(--ochre)}
+.chip.s2{background:var(--green);border-color:var(--green);color:#fff}
+.pin{display:grid;place-items:center;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.92);color:#2b1d14;font:700 11px system-ui,sans-serif;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pin.s1{background:#d98b1b;color:#fff}
+.pin.s2{background:#2f7d4f;color:#fff}
+.pin.sel{outline:3px solid #ffeb3b}
+.me{width:16px;height:16px;border-radius:50%;background:#2b7bd9;border:3px solid #fff;box-shadow:0 0 0 2px rgba(43,123,217,.4)}
+h2{font-size:18px;margin:22px 0 8px;font-weight:800}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+input,select,textarea{width:100%;font:16px system-ui,sans-serif;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px}
+textarea{min-height:80px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 16px;border-radius:12px;border:0;font:600 15px system-ui,sans-serif;cursor:pointer;background:var(--soil);color:#fff;text-decoration:none}
+.btn.ghost{background:var(--card);color:var(--ink)}
+.btn.danger{color:var(--red)}
+.btn.wide{width:100%;margin-top:10px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.photo{position:relative;border:2px dashed var(--line);border-radius:14px;min-height:150px;display:grid;place-items:center;color:var(--mute);font-size:14px;overflow:hidden;cursor:pointer;text-align:center;margin:0}
+.photo img{width:100%;display:block}
+.photo input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.prof{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+.col{border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.col svg{display:block;width:100%}
+.hz{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px;cursor:pointer;background:var(--bg)}
+.hz b{font-size:15px}
+.hz p{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.gps{background:var(--card);border-radius:12px;padding:10px 12px;font-size:14px;margin-bottom:12px}
+.sheet{position:fixed;inset:0;z-index:2000;background:var(--bg);overflow:auto}
+.sheet .inner{max-width:560px;margin:0 auto;padding-bottom:40px}
+.tabs{position:fixed;left:0;right:0;bottom:0;z-index:1000;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)}
+.tabs button{flex:1;max-width:187px;border:0;background:none;color:var(--mute);font:600 14px system-ui,sans-serif;padding:12px 0 14px;cursor:pointer}
+.tabs button[aria-current=true]{color:var(--soil);box-shadow:inset 0 3px 0 var(--soil)}
+.note{font-size:13px;color:var(--mute);margin:8px 0}
+.msg{font-size:14px;margin:8px 0;color:var(--green)}
+.msg.err{color:var(--red)}
+.rep{border:1px solid var(--line);border-radius:12px;padding:16px}
+.rep h3{font-size:16px;margin:18px 0 8px}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border:1px solid var(--line);padding:6px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.cap{font-size:13px;color:var(--mute);margin:4px 0 0}
+.empty{text-align:center;padding:40px 16px;color:var(--mute)}
+.bar{height:8px;background:var(--card);border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:var(--green);width:0}
+.leaflet-container{font:13px system-ui,sans-serif}
+</style>
+</head>
+<body>
+<div class="app"><header class="top" id="top"></header><main id="view"></main></div>
+<nav class="tabs">
+  <button id="t-mapa" data-v="mapa">Mapa</button>
+  <button id="t-estudio" data-v="estudio">Estudio</button>
+  <button id="t-informe" data-v="informe">Informe</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="inner" id="sheetIn"></div></div>
+<script src="leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
